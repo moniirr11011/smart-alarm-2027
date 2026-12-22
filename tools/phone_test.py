@@ -33,6 +33,8 @@ def tap(s, exact=False, tries=5, scroll=False):
     for _ in range(tries):
         q = find(s, exact)
         if q: sh(f"input tap {q[2][0]} {q[2][1]}"); time.sleep(1.2); return True
+        d = find("isn't responding") or find("isn’t responding")
+        if d: w = find("Wait", True); w and sh(f"input tap {w[2][0]} {w[2][1]}"); print("system dialog", d[0])
         if scroll: sh("input swipe 540 1700 540 900 300")
         time.sleep(1)
     check(f"find '{s}'", False); return False
@@ -64,7 +66,7 @@ def solve():
         for ch in str(eval(q.replace("×", "*"))): tap(ch, True)
         tap("OK", True)
 
-boot(); adb("root"); time.sleep(4); adb("wait-for-device"); api = int(sh("getprop ro.build.version.sdk")); print("API", api)
+boot(); time.sleep(20); adb("root"); time.sleep(4); adb("wait-for-device"); api = int(sh("getprop ro.build.version.sdk")); print("API", api)
 print(adb("install", "-r", APK, t=180)); sh("settings put system screen_off_timeout 1800000; settings put global hide_error_dialogs 1"); [sh(f"settings put global {k} 0") for k in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale")]; clear()
 sh(f"am start -W -n {PKG}/com.monirul.smartalarm.MainActivity"); time.sleep(4); shot("welcome")
 tap("Set my first alarm"); shot("time"); tap("Next", True); shot("sound"); tap("Next", True); shot("mission"); tap("Next", True); shot("permissions-before")
@@ -75,7 +77,9 @@ full = api < 34 or "granted=true" in "".join(l for l in sh(f"dumpsys package {PK
 if api >= 34: sh(f"appops set {PKG} USE_FULL_SCREEN_INTENT allow")
 
 # 1. a real alarm set through the screens, phone locked and in deep sleep
-tap("Add alarm"); shot("editor"); tap("Wallpaper", scroll=True); shot("wallpapers"); tap("New Year 2027"); time.sleep(1); shot("wallpaper-2027"); tap("Use New Year 2027"); clear(); tap("Save alarm")
+tap("Add alarm"); shot("editor"); tap("Wallpaper", scroll=True); shot("wallpapers"); tap("New Year 2027"); time.sleep(1); shot("wallpaper-2027"); tap("Use New Year 2027"); check("choosing a wallpaper returns to the editor", find("Save alarm")); tap("Back", True)
+while not 1 <= int(sh("date +%S").strip() or 0) <= 25: time.sleep(1)
+tap("Add alarm"); clear(); tap("Save alarm")
 time.sleep(1); shot("home-two"); sh("input keyevent SLEEP"); sh("dumpsys battery unplug; dumpsys deviceidle force-idle")
 check("rings by itself while locked and in deep sleep", wait_log("RINGING", 90)); check("alarm screen opens over the lock screen", on_ring()); time.sleep(3); shot("ringing-locked"); check("sound is playing as an alarm", playing())
 sh("dumpsys deviceidle unforce; dumpsys battery reset")
@@ -94,7 +98,11 @@ print(sh("dumpsys window | grep -iE 'mCurrentFocus|isKeyguardShowing|mOccluded|s
 open(f"{OUT}/keyguard.txt", "w").write(sh("dumpsys window policy") + sh("dumpsys activity activities | head -60"))
 sh("input keyevent SLEEP"); time.sleep(3); sh("input keyevent WAKEUP"); time.sleep(4); shot("after-restart-screen-off-on")
 
-# 4. solve the mission for real
+# 4. touch works before the first unlock (the screen reader tool does not, so tap by position), then unlock and solve for real
+W, H = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1]); nav = 0.055 if api < 34 else 0.035
+sh(f"input tap {W//2} {int(H*(0.945-nav))}"); time.sleep(2); shot("mission-before-unlock")
+sh("input keyevent HOME"); sh("wm dismiss-keyguard"); time.sleep(2); sh("input text 1234"); sh("input keyevent ENTER"); time.sleep(8); shot("unlocked"); sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow"); check("alarm is on screen again after unlocking", on_ring(15))
+if not find("Start mission"): tap("Back to alarm", True, 2)
 check("mission opens", tap("Start mission")); shot("math"); solve(); time.sleep(2); check("solving the mission stops the alarm", wait_log("DISMISSED", 10)); shot("good-morning"); check("sound stopped", not playing())
 adb("root"); time.sleep(3); sh("locksettings clear --old 1234"); sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow"); sh("input keyevent WAKEUP; wm dismiss-keyguard"); tap("Close", True, 2)
 
