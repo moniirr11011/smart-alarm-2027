@@ -58,7 +58,7 @@ public final class MainActivity extends Activity {
         if (!store.flag("welcomed", false)) { draft = new Alarm(); draft.label = "Wake up"; step = 0; push(this::welcome); } else push(this::home);
     }
     private void bars() {
-        getWindow().getDecorView().setBackgroundColor(Ui.bg); boolean light = !Ui.dark();
+        getWindow().getDecorView().setBackgroundColor(Ui.bg); root.setBackgroundColor(Ui.bg); boolean light = !Ui.dark();
         if (Build.VERSION.SDK_INT >= 30) { WindowInsetsController c = getWindow().getInsetsController(); int m = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS; if (c != null) c.setSystemBarsAppearance(light ? m : 0, m); }
         else getWindow().getDecorView().setSystemUiVisibility(light ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
     }

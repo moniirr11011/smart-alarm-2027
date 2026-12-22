@@ -53,6 +53,7 @@ public final class RingActivity extends Activity {
             h.postDelayed(this::begin, 120); return;
         }
         shown = s.alarm.copy();
+        if (visible) s.screen(true);
         root.addView(new Scenes(this, shown.scene, true), new FrameLayout.LayoutParams(-1, -1));
         View shade = new View(this); shade.setBackgroundColor(0x30000000); root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
         page = Ui.col(this); root.addView(page, new FrameLayout.LayoutParams(-1, -1));
@@ -70,7 +71,7 @@ public final class RingActivity extends Activity {
         RingService s = RingService.self; if (s == null || s.alarm == null) { finishAndRemoveTask(); return; }
         TextView date = center("", 17, 0xFFFFFFFF, Ui.SEMI), time = center("", 76, 0xFFFFFFFF, Ui.BOLD);
         page.addView(date, Ui.fill(this, 56)); page.addView(time, Ui.fill(this, 10));
-        Runnable clock = new Runnable() { @Override public void run() { Date d = new Date(); date.setText(DateFormat.format("EEEE, d MMMM", d)); time.setText(DateFormat.format(DateFormat.is24HourFormat(RingActivity.this) ? "HH:mm" : "h:mm", d)); if (time.isAttachedToWindow() || time.getParent() != null) h.postDelayed(this, 1000); } };
+        Runnable clock = new Runnable() { @Override public void run() { Date d = new Date(); String t = DateFormat.format(DateFormat.is24HourFormat(RingActivity.this) ? "HH:mm" : "h:mm", d).toString(); if (!t.contentEquals(time.getText())) { time.setText(t); date.setText(DateFormat.format("EEEE, d MMMM", d)); } if (time.isAttachedToWindow() || time.getParent() != null) h.postDelayed(this, 1000); } };
         clock.run();
         if (!shown.label.isEmpty()) page.addView(center(shown.label, 21, 0xFFFFFFFF, Ui.SEMI), Ui.fill(this, 12));
         page.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1));
@@ -119,7 +120,7 @@ public final class RingActivity extends Activity {
         int k = e.getKeyCode(); if (!finished && (k == KeyEvent.KEYCODE_VOLUME_DOWN || k == KeyEvent.KEYCODE_VOLUME_UP || k == KeyEvent.KEYCODE_VOLUME_MUTE)) return true;
         return super.dispatchKeyEvent(e);
     }
-    @Override protected void onStart() { super.onStart(); visible = true; }
-    @Override protected void onStop() { super.onStop(); visible = false; if (finished) finishAndRemoveTask(); }
+    @Override protected void onStart() { super.onStart(); visible = true; if (shown != null && RingService.self != null) RingService.self.screen(true); }
+    @Override protected void onStop() { super.onStop(); visible = false; if (finished) finishAndRemoveTask(); else if (RingService.self != null) RingService.self.screen(false); }
     @Override protected void onDestroy() { h.removeCallbacksAndMessages(null); if (mission != null) mission.close(); if (self == this) self = null; super.onDestroy(); }
 }

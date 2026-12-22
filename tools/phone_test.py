@@ -96,7 +96,8 @@ on_ring(); check("mission opens", tap("Start mission")); shot("math"); solve(); 
 
 # 5. snooze, test button, report, settings, every other screen
 sh(f"am start -W -n {PKG}/com.monirul.smartalarm.MainActivity"); time.sleep(3); shot("home-after"); tap("Report", True); shot("report"); check("report lists the alarm", find("Up in"))
-tap("Settings", True); shot("settings"); tap("Alarm health"); shot("health"); clear(); tap("Ring a test alarm", scroll=True); check("test alarm rings in 10 seconds", wait_log("RINGING", 30)); on_ring(); clear(); tap("Snooze"); check("snooze stops it for now", wait_log("SNOOZED", 6))
+tap("Alarms", True); tap("Go Pro"); shot("pro"); tap("Back", True); tap("Settings", True); tap("Dark", True, scroll=True); shot("dark-settings"); tap("Alarms", True); shot("dark-home"); tap("Report", True); shot("dark-report"); tap("Settings", True); tap("Light", True, scroll=True)
+tap("Settings", True); shot("settings"); tap("Alarm health"); shot("health"); clear(); tap("Ring a test alarm", scroll=True); check("test alarm rings in 10 seconds", wait_log("RINGING", 30)); on_ring(); clear(); tap("Snooze"); check("snooze stops it for now", wait_log("SNOOZED", 6)); clear()
 sh(f"am start -n {PKG}/com.monirul.smartalarm.MainActivity"); time.sleep(3)
 for _ in range(4):
     if find("Settings", True): break
@@ -121,24 +122,7 @@ sh("input swipe 540 700 540 1700 300"); tap("Sound", True, scroll=True); tap("Lo
 tap("Wallpaper", True, scroll=True)
 for w in ("Northern lights", "Calm ocean", "Red alert", "Night city"):
     tap(w, scroll=True); time.sleep(1); shot("scene-" + w.split()[1]); tap("Back", True)
-for _ in range(3): sh("input keyevent BACK"); time.sleep(1)
-clear()
-if not find("Go Pro") and find("Settings", True):
-    tap("Settings", True)
-    for _ in range(4):
-        q = find("Version", True)
-        if q: break
-        sh("input swipe 540 1700 540 600 300"); time.sleep(1)
-    if q:
-        for _ in range(5): sh(f"input tap {q[2][0]} {q[2][1]}")
-    time.sleep(4); tap("Alarms", True)
-tap("Go Pro"); shot("pro"); sh("input keyevent BACK"); time.sleep(1); tap("Settings", True); tap("Light", True, scroll=True); time.sleep(1); shot("light-settings"); tap("Alarms", True); shot("light-home")
-# 6. ring once more for the power-off test
-def new_alarm():
-    sh(f"am start -W -n {PKG}/com.monirul.smartalarm.MainActivity"); time.sleep(2); tap("Alarms", True)
-    while not 1 <= int(sh("date +%S").strip() or 0) <= 25: time.sleep(1)
-    tap("Add alarm"); clear(); tap("Save alarm")
-new_alarm(); check("another alarm rings", wait_log("RINGING", 90))
+check("snoozed alarm rings again", wait_log("RINGING id=-1 snoozes=1", 330)); on_ring()
 # 7. switch the phone off in the middle of the alarm, with a PIN set
 sh("locksettings set-pin 1234"); time.sleep(2); subprocess.run(["adb", "reboot"], timeout=60); time.sleep(20); boot(); t0 = time.time()
 ok = wait_log("RINGING", 120); check("rings again after power-off, before the phone is unlocked", ok, f"{time.time()-t0:.0f}s after start"); check("alarm screen is back after the restart", on_ring(20)); time.sleep(2); shot("after-restart"); time.sleep(8); shot("after-restart-8s")

@@ -63,7 +63,7 @@ public final class RingService extends Service {
         JSONObject r = new Store(this).ringing();
         Alarm a = r == null ? new Alarm() : Alarm.from(r.optJSONObject("a"));
         // Android requires the notification straight away, even if there turns out to be nothing to ring.
-        Notification n = note(a);
+        Notification n = note(a, true);
         if (Build.VERSION.SDK_INT >= 34) startForeground(NOTE, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED);
         else startForeground(NOTE, n);
         if (r == null) { stopForeground(STOP_FOREGROUND_REMOVE); stopSelf(); return START_NOT_STICKY; }
@@ -153,12 +153,16 @@ public final class RingService extends Service {
             try { startActivity(RingActivity.intent(this)); } catch (RuntimeException e) { Log.w(TAG, "screen", e); }
     }
 
-    private Notification note(Alarm a) {
+    /** No banner over the alarm screen while it is open; the full alert comes back if the person leaves. */
+    void screen(boolean open) { if (alarm != null) getSystemService(NotificationManager.class).notify(NOTE, note(alarm, !open)); }
+
+    private Notification note(Alarm a, boolean loud) {
         PendingIntent open = PendingIntent.getActivity(this, 7, RingActivity.intent(this), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification.Builder b = new Notification.Builder(this, App.CH_RING).setSmallIcon(R.drawable.ic_alarm).setColor(0xFFFF6B4A)
+        Notification.Builder b = new Notification.Builder(this, loud ? App.CH_RING : App.CH_CALM).setSmallIcon(R.drawable.ic_alarm).setColor(0xFFFF6B4A)
                 .setContentTitle(a.label.isEmpty() ? "Alarm" : a.label).setContentText("Tap to open and stop the alarm")
                 .setCategory(Notification.CATEGORY_ALARM).setVisibility(Notification.VISIBILITY_PUBLIC)
-                .setOngoing(true).setContentIntent(open).setFullScreenIntent(open, true);
+                .setOngoing(true).setContentIntent(open);
+        if (loud) b.setFullScreenIntent(open, true);
         if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         return b.build();
     }
