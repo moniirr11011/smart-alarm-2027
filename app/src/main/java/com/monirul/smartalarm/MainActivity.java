@@ -65,6 +65,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (RingService.self != null && RingService.self.alarm != null) { startActivity(RingActivity.intent(this)); return; }
+        Ui.load(this, store.num("theme", 0)); bars(); // the alarm screen uses its own dark colours
         if (pro != null) pro.refresh();
         if (!stack.isEmpty()) redraw(); // permissions may have changed while we were away
     }
