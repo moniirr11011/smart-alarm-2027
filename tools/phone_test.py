@@ -19,7 +19,7 @@ def finish():
     sys.exit(0 if all(r[0] for r in res) else 1)
 def nodes():
     for _ in range(4):
-        sh("rm -f /sdcard/u.xml; uiautomator dump --compressed /sdcard/u.xml", 30); x = sh("cat /sdcard/u.xml")
+        sh("rm -f /data/local/tmp/u.xml; uiautomator dump --compressed /data/local/tmp/u.xml", 30); x = sh("cat /data/local/tmp/u.xml")
         if "<node" in x: break
         time.sleep(1)
     import html
@@ -65,7 +65,7 @@ def solve():
         tap("OK", True)
 
 boot(); adb("root"); time.sleep(4); adb("wait-for-device"); api = int(sh("getprop ro.build.version.sdk")); print("API", api)
-print(adb("install", "-r", APK, t=180)); sh("settings put system screen_off_timeout 1800000"); [sh(f"settings put global {k} 0") for k in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale")]; clear()
+print(adb("install", "-r", APK, t=180)); sh("settings put system screen_off_timeout 1800000; settings put global hide_error_dialogs 1"); [sh(f"settings put global {k} 0") for k in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale")]; clear()
 sh(f"am start -W -n {PKG}/com.monirul.smartalarm.MainActivity"); time.sleep(4); shot("welcome")
 tap("Set my first alarm"); shot("time"); tap("Next", True); shot("sound"); tap("Next", True); shot("mission"); tap("Next", True); shot("permissions-before")
 for c in (f"pm grant {PKG} android.permission.POST_NOTIFICATIONS", f"dumpsys deviceidle whitelist +{PKG}"): sh(c)
@@ -89,7 +89,10 @@ clear(); pid = sh(f"pidof {PKG}").strip(); sh(f"kill -9 {pid}"); check("rings ag
 
 # 3. switch the phone off in the middle of the alarm, with a PIN set
 sh("locksettings set-pin 1234"); time.sleep(2); subprocess.run(["adb", "reboot"], timeout=60); time.sleep(20); boot(); t0 = time.time()
-ok = wait_log("RINGING", 120); check("rings again after power-off, before the phone is unlocked", ok, f"{time.time()-t0:.0f}s after start"); check("alarm screen is back after the restart", on_ring(20)); time.sleep(2); shot("after-restart")
+ok = wait_log("RINGING", 120); check("rings again after power-off, before the phone is unlocked", ok, f"{time.time()-t0:.0f}s after start"); check("alarm screen is back after the restart", on_ring(20)); time.sleep(2); shot("after-restart"); time.sleep(8); shot("after-restart-8s")
+print(sh("dumpsys window | grep -iE 'mCurrentFocus|isKeyguardShowing|mOccluded|showing=|occluded'"))
+open(f"{OUT}/keyguard.txt", "w").write(sh("dumpsys window policy") + sh("dumpsys activity activities | head -60"))
+sh("input keyevent SLEEP"); time.sleep(3); sh("input keyevent WAKEUP"); time.sleep(4); shot("after-restart-screen-off-on")
 
 # 4. solve the mission for real
 check("mission opens", tap("Start mission")); shot("math"); solve(); time.sleep(2); check("solving the mission stops the alarm", wait_log("DISMISSED", 10)); shot("good-morning"); check("sound stopped", not playing())
