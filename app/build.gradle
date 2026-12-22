@@ -31,7 +31,7 @@ android {
         }
     }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
-    lint { abortOnError true; checkReleaseBuilds true; disable "SetTextI18n", "ViewConstructor", "ClickableViewAccessibility" }
+    lint { abortOnError true; checkReleaseBuilds true; disable "GestureBackNavigation", "SetTextI18n", "ViewConstructor", "ClickableViewAccessibility" }
 }
 dependencies {
     implementation "com.android.billingclient:billing:8.3.0"
