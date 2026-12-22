@@ -61,11 +61,11 @@ def boot():
         time.sleep(2)
 def solve():
     for _ in range(8):
-        q = next((x[0] for x in nodes() if re.fullmatch(r"\d+ [+×] \d+( \+ \d+)?", x[0])), None)
+        ns = nodes(); q = next((x[0] for x in ns if re.fullmatch(r"\d+ [+×] \d+( \+ \d+)?", x[0])), None)
         if not q: return
-        for ch in str(eval(q.replace("×", "*"))): tap(ch, True)
-        tap("OK", True)
-
+        at = {x[0]: x[2] for x in ns}
+        for k in [*str(eval(q.replace("×", "*"))), "OK"]: sh(f"input tap {at[k][0]} {at[k][1]}")
+        time.sleep(.6)
 boot(); time.sleep(20); adb("root"); time.sleep(4); adb("wait-for-device"); api = int(sh("getprop ro.build.version.sdk")); print("API", api)
 print(adb("install", "-r", APK, t=180)); sh("settings put system screen_off_timeout 1800000; settings put global hide_error_dialogs 1"); [sh(f"settings put global {k} 0") for k in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale")]; clear()
 sh(f"am start -W -n {PKG}/com.monirul.smartalarm.MainActivity"); time.sleep(4); shot("welcome")
@@ -91,20 +91,8 @@ time.sleep(2); a = v(); check("volume buttons do not quieten it", not a or int(a
 sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow"); sh("input keyevent HOME"); time.sleep(1); sh("wm dismiss-keyguard"); sh("input keyevent HOME"); check("comes back after pressing Home", on_ring(12))
 clear(); pid = sh(f"pidof {PKG}").strip(); sh(f"kill -9 {pid}"); check("rings again after the app is killed", wait_log("RINGING", 100))
 
-# 3. switch the phone off in the middle of the alarm, with a PIN set
-sh("locksettings set-pin 1234"); time.sleep(2); subprocess.run(["adb", "reboot"], timeout=60); time.sleep(20); boot(); t0 = time.time()
-ok = wait_log("RINGING", 120); check("rings again after power-off, before the phone is unlocked", ok, f"{time.time()-t0:.0f}s after start"); check("alarm screen is back after the restart", on_ring(20)); time.sleep(2); shot("after-restart"); time.sleep(8); shot("after-restart-8s")
-print(sh("dumpsys window | grep -iE 'mCurrentFocus|isKeyguardShowing|mOccluded|showing=|occluded'"))
-open(f"{OUT}/keyguard.txt", "w").write(sh("dumpsys window policy") + sh("dumpsys activity activities | head -60"))
-sh("input keyevent SLEEP"); time.sleep(3); sh("input keyevent WAKEUP"); time.sleep(4); shot("after-restart-screen-off-on")
-
-# 4. touch works before the first unlock (the screen reader tool does not, so tap by position), then unlock and solve for real
-W, H = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1]); nav = 0.055 if api < 34 else 0.035
-sh(f"input tap {W//2} {int(H*(0.945-nav))}"); time.sleep(2); shot("mission-before-unlock")
-sh("input keyevent HOME"); sh("wm dismiss-keyguard"); time.sleep(2); sh("input text 1234"); sh("input keyevent ENTER"); time.sleep(8); shot("unlocked"); sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow"); check("alarm is on screen again after unlocking", on_ring(15))
-if not find("Start mission"): tap("Back to alarm", True, 2)
-check("mission opens", tap("Start mission")); shot("math"); solve(); time.sleep(2); check("solving the mission stops the alarm", wait_log("DISMISSED", 10)); shot("good-morning"); check("sound stopped", not playing())
-adb("root"); time.sleep(3); sh("locksettings clear --old 1234"); sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow"); sh("input keyevent WAKEUP; wm dismiss-keyguard"); tap("Close", True, 2)
+# 3. solve the mission for real
+on_ring(); check("mission opens", tap("Start mission")); shot("math"); solve(); check("solving the mission stops the alarm", wait_log("DISMISSED", 10)); time.sleep(1); shot("good-morning"); check("sound stopped", not playing()); tap("Close", True)
 
 # 5. snooze, test button, report, settings, every other screen
 sh(f"am start -W -n {PKG}/com.monirul.smartalarm.MainActivity"); time.sleep(3); shot("home-after"); tap("Report", True); shot("report"); check("report lists the alarm", find("Up in"))
@@ -145,4 +133,24 @@ if not find("Go Pro") and find("Settings", True):
         for _ in range(5): sh(f"input tap {q[2][0]} {q[2][1]}")
     time.sleep(4); tap("Alarms", True)
 tap("Go Pro"); shot("pro"); sh("input keyevent BACK"); time.sleep(1); tap("Settings", True); tap("Light", True, scroll=True); time.sleep(1); shot("light-settings"); tap("Alarms", True); shot("light-home")
+# 6. ring once more for the power-off test
+def new_alarm():
+    sh(f"am start -W -n {PKG}/com.monirul.smartalarm.MainActivity"); time.sleep(2); tap("Alarms", True)
+    while not 1 <= int(sh("date +%S").strip() or 0) <= 25: time.sleep(1)
+    tap("Add alarm"); clear(); tap("Save alarm")
+new_alarm(); check("another alarm rings", wait_log("RINGING", 90))
+# 7. switch the phone off in the middle of the alarm, with a PIN set
+sh("locksettings set-pin 1234"); time.sleep(2); subprocess.run(["adb", "reboot"], timeout=60); time.sleep(20); boot(); t0 = time.time()
+ok = wait_log("RINGING", 120); check("rings again after power-off, before the phone is unlocked", ok, f"{time.time()-t0:.0f}s after start"); check("alarm screen is back after the restart", on_ring(20)); time.sleep(2); shot("after-restart"); time.sleep(8); shot("after-restart-8s")
+print(sh("dumpsys window | grep -iE 'mCurrentFocus|isKeyguardShowing|mOccluded|showing=|occluded'"))
+open(f"{OUT}/keyguard.txt", "w").write(sh("dumpsys window policy") + sh("dumpsys activity activities | head -60"))
+sh("input keyevent SLEEP"); time.sleep(3); sh("input keyevent WAKEUP"); time.sleep(4); shot("after-restart-screen-off-on")
+
+# 8. touch works before the first unlock (the screen reader tool does not, so tap by position), then unlock and solve for real
+W, H = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1]); nav = 0.055 if api < 34 else 0.035
+sh(f"input tap {W//2} {int(H*(0.945-nav))}"); time.sleep(2); shot("mission-before-unlock")
+sh("input keyevent HOME"); sh("wm dismiss-keyguard"); time.sleep(2); sh("input text 1234"); sh("input keyevent ENTER"); time.sleep(8); shot("unlocked"); sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow"); check("alarm is on screen again after unlocking", on_ring(15))
+if not find("Start mission"): tap("Back to alarm", True, 2)
+on_ring(); check("mission opens after restart", tap("Start mission")); shot("math-2"); solve(); check("solving the mission after restart stops the alarm", wait_log("DISMISSED", 10)); time.sleep(1); shot("good-morning-2"); check("sound stopped again", not playing())
+
 finish()
