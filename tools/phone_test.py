@@ -118,10 +118,11 @@ for m in ("Typing", "Memory tiles", "Number order", "Shake"):
     if not find("Wake-up mission"): (sh("input keyevent BACK"), time.sleep(1)) if m == "Typing" else None; tap("Close", True, 2) if find("Close", True) else None
     sh("input swipe 540 700 540 1700 300"); time.sleep(1)
 sh("input keyevent BACK"); time.sleep(1)
-sh("input swipe 540 700 540 1700 300"); tap("Sound", True, scroll=True); tap("Loud siren", scroll=True); time.sleep(1); shot("sounds"); check("sound preview plays", playing()); sh("input keyevent BACK"); time.sleep(1); check("preview stops on leaving", not playing())
+sh("input swipe 540 700 540 1700 300"); tap("Sound", True, scroll=True); shot("sounds-gentle"); tap("Classical", True); shot("sounds-classical"); tap("Nature", True); sh("input swipe 900 420 200 420 300"); time.sleep(1); tap("Loud wake-up", True); tap("Loud siren", scroll=True); time.sleep(1); shot("sounds"); check("sound preview plays", playing()); sh("input keyevent BACK"); time.sleep(1); check("preview stops on leaving", not playing())
 tap("Wallpaper", True, scroll=True)
-for w in ("Northern lights", "Calm ocean", "Red alert", "Night city"):
-    tap(w, scroll=True); time.sleep(1); shot("scene-" + w.split()[1]); tap("Back", True)
+shot("faces-1"); 
+for i in range(4): sh("input swipe 540 1700 540 700 400"); time.sleep(1); shot(f"faces-{i+2}")
+check("faces are shown in groups", find("Simple"))
 check("snoozed alarm rings again", wait_log("RINGING id=-1 snoozes=1", 330)); on_ring()
 # 7. switch the phone off in the middle of the alarm, with a PIN set
 sh("locksettings set-pin 1234"); time.sleep(2); subprocess.run(["adb", "reboot"], timeout=60); time.sleep(20); boot(); t0 = time.time()

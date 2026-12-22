@@ -18,14 +18,35 @@ import java.util.Random;
 /** Moving alarm wallpapers, drawn live by code: no image files and nobody else's pictures. */
 final class Scenes extends View {
     static final int SUNRISE = 0, NIGHT = 1, PLAIN = 2, NEWYEAR = 3, AURORA = 4, OCEAN = 5, SIREN = 6, CITY = 7;
-    static final String[] NAME = {"Sunrise", "Starry night", "Plain dark", "New Year 2027", "Northern lights", "Calm ocean", "Red alert", "Night city"};
-    static final boolean[] PRO = {false, false, false, false, true, true, true, true};
+    static final int PHOTO = 100;
+    static final String[] NAME = {"Sunrise", "Starry night", "Plain dark", "New Year 2027", "Northern lights", "Calm ocean", "Red alert", "Night city",
+            "Snowy night", "Christmas tree", "Lanterns", "Hot-air balloons", "Planet Earth", "Ringed planet", "Shooting stars", "Full moon", "Rainy day", "Misty forest", "Desert walk", "Cherry blossom", "Mountain lake",
+            "Sleepy cat", "Morning chick", "Panda", "Happy clock", "Penguins", "Wake up!", "One alarm", "Your year 2027", "Get up", "Digital clock", "Warning", "Rose dawn", "Mint morning", "Golden hour"};
+    static final String[] GROUP = {"New for 2027", "Cute", "Motivation", "Loud wake-up", "Nature", "Space", "Festive", "Simple"};
+    static final int[][] IN = {{3, 28, 11, 27}, {21, 23, 22, 25, 24}, {26, 29, 27, 28}, {30, 6, 31, 26}, {0, 19, 20, 4, 5, 17, 16, 18}, {1, 12, 13, 15, 14}, {9, 8, 10, 3}, {2, 32, 33, 34, 7}};
+    private static final int FREE = bits(0, 1, 2, 3, 8, 11, 12, 16, 21, 22, 24, 26, 27, 30);
+    private static int bits(int... v) { int b = 0; for (int i : v) if (i < 32) b |= 1 << i; return b; }
+    static boolean pro(int k) { return k != PHOTO && k != 32 && k != 33 && (k >= 32 || (FREE & 1 << k) == 0); }
+    static int proCount() { int n = 0; for (int i = 0; i < NAME.length; i++) if (pro(i)) n++; return n; }
+    static String name(int k) { return k == PHOTO ? "My photo" : NAME[k]; }
+
+    /** The face behind an alarm: a drawn one, or the person's own photo. */
+    static View of(Context c, Alarm a, boolean live) {
+        if (a.scene != PHOTO) return new Scenes(c, a.scene, live);
+        android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeFile(Own.file(c, a.photo).getPath());
+        if (b == null) return new Scenes(c, SUNRISE, live);
+        android.widget.ImageView i = new android.widget.ImageView(c); i.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP); i.setImageBitmap(b); return i;
+    }
+    /** Darkens the top a little so the white time is readable on bright faces. */
+    static View shade(Context c) {
+        View v = new View(c); v.setBackground(new android.graphics.drawable.GradientDrawable(android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0x8A000000, 0x2E000000, 0x10000000, 0x2E000000})); return v;
+    }
 
     private final int kind; private final boolean live;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), sky = new Paint(), glow = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final Path path = new Path(); private final float[] rnd = new float[480];
+    private final Path path = new Path(); private final float[] rnd = new float[480]; private final Faces faces;
 
-    Scenes(Context c, int kind, boolean live) { super(c); this.kind = kind; this.live = live && android.animation.ValueAnimator.areAnimatorsEnabled(); Random r = new Random(7 + kind); for (int i = 0; i < rnd.length; i++) rnd[i] = r.nextFloat(); }
+    Scenes(Context c, int kind, boolean live) { super(c); this.kind = kind; this.live = live && android.animation.ValueAnimator.areAnimatorsEnabled(); Random r = new Random(7 + kind); for (int i = 0; i < rnd.length; i++) rnd[i] = r.nextFloat(); faces = new Faces(rnd, Ui.BOLD); }
 
     void rounded(int dp) {
         setClipToOutline(true);
@@ -38,7 +59,7 @@ final class Scenes extends View {
             {0xFF2A0008, 0xFF5E0010, 0xFF3A0009, 0xFF140004}, {0xFF0A0A2A, 0xFF251C63, 0xFF6B2C7E, 0xFFE06A5B}};
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
-        sky.setShader(new LinearGradient(0, 0, 0, h, SKY[kind], new float[]{0, .4f, .75f, 1}, Shader.TileMode.CLAMP));
+        sky.setShader(new LinearGradient(0, 0, 0, h, kind < 8 ? SKY[kind] : Faces.SKY[kind - 8], new float[]{0, .4f, .75f, 1}, Shader.TileMode.CLAMP));
         float r = w * .75f;
         int g = kind == SUNRISE ? 0xFFFFE3A0 : kind == SIREN ? 0xFFFF2A2A : 0;
         glow.setShader(g == 0 ? null : new RadialGradient(0, 0, r, new int[]{g, (g & 0xFFFFFF) | 0x66000000, g & 0xFFFFFF}, new float[]{0, .35f, 1}, Shader.TileMode.CLAMP));
@@ -77,7 +98,7 @@ final class Scenes extends View {
                     float bw = w / 8f, x = i * bw - (l == 0 ? bw / 2 : 0), top = h * ((l == 0 ? .58f : .70f) + .16f * rnd[i + l * 20]); p.setColor(l == 0 ? 0xFF2B1C5C : 0xFF120D33); c.drawRect(x, top, x + bw * .92f, h, p);
                     if (l == 1) for (int j = 0; j < 27; j++) { float on = rnd[(i * 27 + j + 40) % 480]; if (on > .5f) { p.setColor(on > .5f + .45f * (float) Math.abs(Math.sin(t * .15 + j)) ? 0xFFFFC765 : 0xFF8A5A6E); float q = bw * .16f; c.drawRect(x + bw * .14f + j % 3 * bw * .25f, top + q + (j / 3) * q * 2, x + bw * .14f + j % 3 * bw * .25f + q, top + q * 2 + (j / 3) * q * 2, p); } } }
                 break;
-            default:
+            default: faces.draw(kind, c, w, h, t);
         }
         if (live) postInvalidateDelayed(33);
     }

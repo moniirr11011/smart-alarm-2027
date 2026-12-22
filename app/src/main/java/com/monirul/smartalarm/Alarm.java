@@ -15,14 +15,14 @@ final class Alarm {
 
     int id, hour = 7, minute = 0, days = 0;
     boolean on = true, gentle = true, vibrate = true, wakeCheck = false;
-    String label = "", sound = "chimes", soundName = "";
+    String label = "", sound = "chimes", soundName = "", photo = "";
     int mission = MATH, level = 1, rounds = 3, volume = 85, snoozeMin = 5, snoozeMax = 3, scene = 0;
 
     JSONObject json() {
         try {
             return new JSONObject().put("id", id).put("h", hour).put("m", minute).put("d", days).put("on", on)
                     .put("g", gentle).put("v", vibrate).put("wc", wakeCheck).put("l", label).put("s", sound).put("sn", soundName)
-                    .put("mi", mission).put("lv", level).put("r", rounds).put("vol", volume).put("zm", snoozeMin).put("zx", snoozeMax).put("sc", scene);
+                    .put("mi", mission).put("lv", level).put("r", rounds).put("vol", volume).put("zm", snoozeMin).put("zx", snoozeMax).put("sc", scene).put("ph", photo);
         } catch (JSONException e) { throw new IllegalStateException(e); }
     }
 
@@ -32,7 +32,7 @@ final class Alarm {
         a.gentle = o.optBoolean("g", true); a.vibrate = o.optBoolean("v", true); a.wakeCheck = o.optBoolean("wc");
         a.label = o.optString("l"); a.sound = o.optString("s", "chimes"); a.soundName = o.optString("sn");
         a.mission = o.optInt("mi", MATH); a.level = o.optInt("lv", 1); a.rounds = o.optInt("r", 3); a.volume = o.optInt("vol", 85);
-        a.snoozeMin = o.optInt("zm", 5); a.snoozeMax = o.optInt("zx", 3); a.scene = o.optInt("sc");
+        a.snoozeMin = o.optInt("zm", 5); a.snoozeMax = o.optInt("zx", 3); a.scene = o.optInt("sc"); a.photo = o.optString("ph");
         return a;
     }
 

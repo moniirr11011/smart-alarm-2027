@@ -54,8 +54,8 @@ public final class RingActivity extends Activity {
         }
         shown = s.alarm.copy();
         if (visible) s.screen(true);
-        root.addView(new Scenes(this, shown.scene, true), new FrameLayout.LayoutParams(-1, -1));
-        View shade = new View(this); shade.setBackgroundColor(0x30000000); root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(Scenes.of(this, shown, true), new FrameLayout.LayoutParams(-1, -1));
+        View shade = Scenes.shade(this); root.addView(shade, new FrameLayout.LayoutParams(-1, -1));
         page = Ui.col(this); root.addView(page, new FrameLayout.LayoutParams(-1, -1));
         page.setOnApplyWindowInsetsListener((v, in) -> {
             if (Build.VERSION.SDK_INT >= 30) { android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()); v.setPadding(i.left, i.top, i.right, i.bottom); }

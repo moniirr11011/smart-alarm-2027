@@ -28,8 +28,9 @@ HARD TO IGNORE
 
 MADE FOR YOUR MORNING
 • Gentle start that grows to full volume
-• Built-in sounds, or a ringtone from your phone
-• Moving wallpapers, including New Year 2027
+• 37 ringtones: gentle, classical, nature, energetic, loud and fun
+• 35 moving wallpapers: cute animals, space, nature, motivation, New Year 2027
+• Or use your own photo and your own music
 • Snooze limits you choose, quick naps and a bedtime reminder
 • A report of when you got up and how long it took
 • Dark and light themes

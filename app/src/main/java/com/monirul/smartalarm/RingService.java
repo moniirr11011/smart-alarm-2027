@@ -97,6 +97,10 @@ public final class RingService extends Service {
             try { start(p -> p.setDataSource(this, Uri.parse(alarm.sound))); return; }
             catch (Exception e) { Log.w(TAG, "phone ringtone unavailable, using a built-in sound", e); }
         }
+        if (alarm.sound.startsWith("music_")) {
+            try { start(p -> p.setDataSource(Own.file(this, alarm.sound).getPath())); return; }
+            catch (Exception e) { Log.w(TAG, "own music unavailable, using a built-in sound", e); }
+        }
         try {
             start(p -> { try (AssetFileDescriptor f = getResources().openRawResourceFd(Sounds.res(alarm.sound))) {
                 p.setDataSource(f.getFileDescriptor(), f.getStartOffset(), f.getLength()); } });
