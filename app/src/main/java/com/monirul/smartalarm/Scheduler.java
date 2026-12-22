@@ -39,7 +39,10 @@ final class Scheduler {
         else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, op);
     }
 
-    static long next(Alarm a) { return NextTime.after(System.currentTimeMillis(), a.hour, a.minute, a.days, TimeZone.getDefault()); }
+    static long next(Alarm a) {
+        long n = NextTime.after(System.currentTimeMillis(), a.hour, a.minute, a.days, TimeZone.getDefault());
+        return a.days != 0 && a.skip == n ? NextTime.after(n, a.hour, a.minute, a.days, TimeZone.getDefault()) : n; // skipped once by the person
+    }
 
     static void set(Context c, Alarm a) {
         if (a.on) clock(c, next(a), pi(c, a.id, FIRE, a.id)); else cancel(c, a.id, FIRE);

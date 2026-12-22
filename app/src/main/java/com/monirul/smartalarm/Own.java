@@ -46,6 +46,12 @@ final class Own {
         return n;
     }
 
+    /** The chosen place as a tiny picture for comparing. */
+    static int[] look(Context c, String n) {
+        Bitmap b = android.graphics.BitmapFactory.decodeFile(file(c, n).getPath()); if (b == null) return null; Bitmap s = Bitmap.createScaledBitmap(b, 24, 32, true); int[] p = new int[24 * 32]; s.getPixels(p, 0, 24, 0, 0, 24, 32); return p;
+    }
+    static String shot(Context c, Bitmap b) throws IOException { String n = "photo_s" + System.currentTimeMillis() + ".jpg"; try (OutputStream out = new FileOutputStream(file(c, n))) { b.compress(Bitmap.CompressFormat.JPEG, 90, out); } return n; }
+
     static String title(Context c, Uri u) {
         try (Cursor q = c.getContentResolver().query(u, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) { if (q != null && q.moveToFirst()) return q.getString(0).replaceAll("\\.[A-Za-z0-9]{2,4}$", ""); } catch (RuntimeException ignored) { }
         return "My music";
@@ -53,7 +59,7 @@ final class Own {
 
     /** Remove copies that no saved alarm uses any more. */
     static void tidy(Context c) {
-        Store s = new Store(c); StringBuilder used = new StringBuilder(); for (Alarm a : s.alarms()) used.append(a.sound).append(' ').append(a.photo).append(' ');
+        Store s = new Store(c); StringBuilder used = new StringBuilder(); for (Alarm a : s.alarms()) used.append(a.sound).append(' ').append(a.photo).append(' ').append(a.shot).append(' ');
         used.append(s.ringing()).append(s.pending(Scheduler.SNOOZE)).append(s.pending(Scheduler.CHECK));
         File[] l = c.createDeviceProtectedStorageContext().getFilesDir().listFiles(); if (l == null) return;
         for (File f : l) if ((f.getName().startsWith("photo_") || f.getName().startsWith("music_")) && used.indexOf(f.getName()) < 0) { boolean gone = f.delete(); if (!gone) f.deleteOnExit(); }

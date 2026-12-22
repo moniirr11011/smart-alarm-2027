@@ -34,7 +34,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    strategy: { fail-fast: false, matrix: { api: [30, 34, 36] } }
+    strategy: { fail-fast: false, matrix: { include: [{ api: 30, test: phone }, { api: 34, test: phone }, { api: 36, test: phone }, { api: 34, test: mission }] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -49,11 +49,11 @@ jobs:
           arch: x86_64
           profile: pixel_6
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: timeout 1700 python3 tools/phone_test.py out/smart-alarm-2027-test.apk shots-${{ matrix.api }}
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated
+          script: timeout 2100 python3 tools/${{ matrix.test }}_test.py out/smart-alarm-2027-test.apk shots
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "phone-${{ matrix.api }}", path: "shots-${{ matrix.api }}" }
+        with: { name: "${{ matrix.test }}-${{ matrix.api }}", path: shots }
   publish:
     needs: [build, phone]
     if: always()

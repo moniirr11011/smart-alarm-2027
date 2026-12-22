@@ -47,7 +47,8 @@ public final class RingService extends Service {
     private AudioFocusRequest focus;
     private PowerManager.WakeLock lock;
     private int oldVolume = -1;
-    private long startedAt, quietUntil, lastGuard, lastFront;
+    private long startedAt, quietUntil, lastGuard, lastFront, muteUntil, lastTalk;
+    private android.speech.tts.TextToSpeech tts;
 
     static void ring(Context c, Alarm a, int snoozes, long since) {
         if (self != null && self.alarm != null) { Log.i(TAG, "already ringing"); return; } // two alarms at once ring as one
@@ -80,7 +81,9 @@ public final class RingService extends Service {
         oldVolume = am.getStreamVolume(AudioManager.STREAM_ALARM);
         focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(ALARM).build();
         am.requestAudioFocus(focus);
+        SleepService.finish(this);
         play();
+        if (a.speak) talk();
         if (a.vibrate) {
             Vibrator v = getSystemService(Vibrator.class);
             if (v != null && v.hasVibrator()) v.vibrate(VibrationEffect.createWaveform(new long[]{0, 600, 500, 600, 1300}, 0), ALARM);
@@ -119,6 +122,7 @@ public final class RingService extends Service {
             mp.setLooping(true);
             mp.setVolume(alarm.gentle ? .05f : 1f, alarm.gentle ? .05f : 1f);
             mp.setOnErrorListener((p, w, x) -> { if (!alarm.sound.equals("beep")) { alarm.sound = "beep"; h.post(this::play); } return true; });
+            if (Build.VERSION.SDK_INT >= 28 && new Store(this).num("out", 0) == 0) for (android.media.AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) if (d.getType() == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) mp.setPreferredDevice(d);
             mp.prepare();
             mp.start();
         } catch (Exception e) { mp.release(); mp = null; throw e; }
@@ -133,7 +137,8 @@ public final class RingService extends Service {
             boolean call = mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION || mode == AudioManager.MODE_RINGTONE;
 
             float v = call ? 0f : alarm.gentle ? Math.max(.05f, Math.min(1f, ran / (float) GENTLE)) : 1f;
-            if (now < quietUntil) v *= .12f;
+            if (now < quietUntil) v *= .12f; if (now < muteUntil) v = 0;
+            if (tts != null && !call && now > muteUntil && ran > 32_000 && now - lastTalk > 40_000) { lastTalk = now; quietUntil = Math.max(quietUntil, now + 5000); String t = android.text.format.DateFormat.format(android.text.format.DateFormat.is24HourFormat(RingService.this) ? "H:mm" : "h:mm a", new java.util.Date()).toString(); tts.speak("It's " + t + ". " + (alarm.label.isEmpty() ? "Time to wake up." : alarm.label + "."), android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "t"); }
             if (mp != null) try { mp.setVolume(v * v, v * v); } catch (IllegalStateException ignored) { }
             if (!call && !"none".equals(alarm.sound)) {
                 int max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM), want = Math.max(1, Math.round(max * alarm.volume / 100f));
@@ -150,6 +155,14 @@ public final class RingService extends Service {
 
     /** Lowers the sound for a few seconds while the person works on the mission. */
     void hush() { quietUntil = SystemClock.elapsedRealtime() + 12_000; }
+
+    /** Silent while the microphone is listening for the Speak up mission. */
+    void mute() { muteUntil = SystemClock.elapsedRealtime() + 1500; }
+
+    private void talk() {
+        android.speech.tts.TextToSpeech[] t = {null};
+        t[0] = new android.speech.tts.TextToSpeech(this, ok -> { if (ok == android.speech.tts.TextToSpeech.SUCCESS && alarm != null) { t[0].setAudioAttributes(ALARM); tts = t[0]; } });
+    }
 
     /** With "Display over other apps" Android lets us open the screen directly; otherwise the notification opens it. */
     private void show() {
@@ -202,6 +215,7 @@ public final class RingService extends Service {
 
     @Override public void onDestroy() {
         h.removeCallbacksAndMessages(null);
+        if (tts != null) { tts.shutdown(); tts = null; }
         if (mp != null) { mp.release(); mp = null; }
         Vibrator v = getSystemService(Vibrator.class);
         if (v != null) v.cancel();

@@ -79,8 +79,9 @@ public final class RingActivity extends Activity {
             TextView z = Ui.button(this, "Snooze " + shown.snoozeMin + " min  (" + (shown.snoozeMax - s.snoozes) + " left)", 0x66000000, 0xFFFFFFFF, () -> { if (RingService.self != null) RingService.self.snooze(); });
             page.addView(z, side(0));
         }
-        String go = shown.mission == Alarm.OFF ? "Stop alarm" : "Start mission: " + Alarm.MISSION[shown.mission];
-        TextView stop = Ui.button(this, go, Ui.AMBER, Ui.INDIGO, () -> { if (shown.mission == Alarm.OFF) won(); else play(); }); stop.setTextSize(18); stop.setMinHeight(Ui.dp(this, 68));
+        java.util.List<int[]> plan = shown.plan(); boolean none = true; for (int[] m : plan) none &= m[0] == Kinds.OFF; boolean off = none;
+        String go = off ? "Stop alarm" : plan.size() > 1 ? "Start " + plan.size() + " missions" : "Start mission: " + Kinds.NAME[shown.mission];
+        TextView stop = Ui.button(this, go, Ui.AMBER, Ui.INDIGO, () -> { if (off) won(); else play(); }); stop.setTextSize(18); stop.setMinHeight(Ui.dp(this, 68));
         page.addView(stop, side(12)); page.addView(Ui.gap(this, 28));
     }
     private LinearLayout.LayoutParams side(int top) { LinearLayout.LayoutParams p = Ui.fill(this, top); p.leftMargin = p.rightMargin = Ui.dp(this, 20); return p; }
@@ -92,11 +93,11 @@ public final class RingActivity extends Activity {
         page.setBackgroundColor(0xB3080620);
         page.addView(Ui.iconButton(this, R.drawable.ic_back, 0xFFFFFFFF, "Back to alarm", () -> { page.setBackground(null); ringing(); }), Ui.lp(this, 48, 48, 4));
         active();
-        mission = new Missions(this, shown, new Missions.Host() { @Override public void active() { RingActivity.this.active(); } @Override public void done() { h.post(RingActivity.this::won); } });
+        mission = new Missions(this, shown, shown.plan(), new Missions.Host() { @Override public void silent() { if (RingService.self != null) RingService.self.mute(); } @Override public void active() { RingActivity.this.active(); } @Override public void done() { h.post(RingActivity.this::won); } });
         page.addView(mission.view, new LinearLayout.LayoutParams(-1, 0, 1));
     }
-    /** Quiet while working on the mission; full sound and the alarm screen come back after 45 seconds of nothing. */
-    private void active() { if (RingService.self != null) RingService.self.hush(); h.removeCallbacks(idle); h.postDelayed(idle, 45_000); }
+    /** Quiet while working on the mission; full sound and the alarm screen come back after a while of nothing. */
+    private void active() { if (RingService.self != null) RingService.self.hush(); h.removeCallbacks(idle); long wait = 45_000; for (int[] m : shown.plan()) for (int k : Kinds.IN[2]) if (m[0] == k) wait = 180_000; h.postDelayed(idle, wait); }
     private void closeMission() { h.removeCallbacks(idle); if (page != null) page.setBackground(null); if (mission != null) { mission.close(); mission = null; } }
 
     private void won() {

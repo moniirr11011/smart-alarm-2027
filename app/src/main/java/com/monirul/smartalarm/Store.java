@@ -82,6 +82,13 @@ final class Store {
     }
     JSONArray history() { try { return new JSONArray(p.getString("history", "[]")); } catch (JSONException e) { return new JSONArray(); } }
 
+    // ---- nights, newest last; only the last 14 are kept, with their clips
+    void sleep(JSONObject n, Context c) {
+        JSONArray h = nights(), o = new JSONArray(); for (int i = 0; i < h.length(); i++) if (i >= h.length() - 13) o.put(h.opt(i)); else { JSONArray l = h.optJSONObject(i).optJSONArray("l"); for (int k = 0; l != null && k < l.length(); k++) { String f = l.optJSONObject(k).optString("f"); if (!f.isEmpty() && !Own.file(c, f).delete()) android.util.Log.i("SmartAlarm", "clip already gone"); } }
+        o.put(n); p.edit().putString("nights", o.toString()).commit();
+    }
+    JSONArray nights() { try { return new JSONArray(p.getString("nights", "[]")); } catch (JSONException e) { return new JSONArray(); } }
+
     boolean flag(String k, boolean def) { return p.getBoolean(k, def); }
     void set(String k, boolean v) { p.edit().putBoolean(k, v).commit(); }
     int num(String k, int def) { return p.getInt(k, def); }
