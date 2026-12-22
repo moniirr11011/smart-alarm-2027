@@ -25,7 +25,7 @@ final class Scenes extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), sky = new Paint(), glow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path(); private final float[] rnd = new float[480];
 
-    Scenes(Context c, int kind, boolean live) { super(c); this.kind = kind; this.live = live; Random r = new Random(7 + kind); for (int i = 0; i < rnd.length; i++) rnd[i] = r.nextFloat(); }
+    Scenes(Context c, int kind, boolean live) { super(c); this.kind = kind; this.live = live && android.animation.ValueAnimator.areAnimatorsEnabled(); Random r = new Random(7 + kind); for (int i = 0; i < rnd.length; i++) rnd[i] = r.nextFloat(); }
 
     void rounded(int dp) {
         setClipToOutline(true);

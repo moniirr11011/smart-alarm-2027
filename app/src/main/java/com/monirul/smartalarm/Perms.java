@@ -63,7 +63,7 @@ final class Perms {
         catch (ActivityNotFoundException | SecurityException e) { a.startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + a.getPackageName()))); }
     }
     static String makerTip() {
-        String m = Build.MANUFACTURER.toLowerCase();
+        String m = Build.MANUFACTURER.toLowerCase(java.util.Locale.ROOT);
         if (m.contains("samsung")) return "Samsung: open Settings > Battery > Background usage limits > Never sleeping apps, and add Smart Alarm.";
         if (m.contains("xiaomi") || m.contains("redmi") || m.contains("poco")) return "Xiaomi: open App info > Autostart and switch it on. Then Other permissions > Show on Lock screen.";
         if (m.contains("oppo") || m.contains("realme") || m.contains("oneplus")) return "OPPO, realme, OnePlus: open App info > Battery usage and allow background activity and auto launch.";

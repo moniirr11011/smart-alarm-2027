@@ -1,6 +1,6 @@
 """Drives a real Android system: sets alarms, locks, kills and restarts the phone, and checks that it rings."""
 import re, subprocess, sys, time, os
-APK, OUT = sys.argv[1:]; os.makedirs(OUT, exist_ok=True); PKG = "com.monirul.smartalarm.test"; res = []; n = [0]
+APK, OUT = sys.argv[1:]; os.makedirs(OUT, exist_ok=True); PKG = "com.monirul.smartalarm.test"; res = []; n = [0]; T0 = time.time()
 def adb(*a, t=60):
     try: return subprocess.run(["adb", *a], capture_output=True, text=True, timeout=t, errors="replace").stdout
     except subprocess.TimeoutExpired: return ""
@@ -10,6 +10,7 @@ def shot(name):
     with open(f"{OUT}/{n[0]:02d}-{name}.png", "wb") as f: subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, timeout=60)
 def check(name, ok, info=""):
     res.append((bool(ok), name, info)); print("PASS" if ok else "FAIL", name, info, flush=True)
+    open(f"{OUT}/progress.txt", "a").write(f"{time.time()-T0:5.0f}s {'PASS' if ok else 'FAIL'} {name} {info}\n")
     if not ok: shot("FAIL-" + re.sub(r"\W+", "-", name)[:40])
 def nodes():
     for _ in range(4):
@@ -59,7 +60,7 @@ def solve():
         tap("OK", True)
 
 boot(); adb("root"); time.sleep(4); adb("wait-for-device"); api = int(sh("getprop ro.build.version.sdk")); print("API", api)
-print(adb("install", "-r", APK, t=180)); sh("settings put system screen_off_timeout 1800000"); clear()
+print(adb("install", "-r", APK, t=180)); sh("settings put system screen_off_timeout 1800000"); [sh(f"settings put global {k} 0") for k in ("window_animation_scale", "transition_animation_scale", "animator_duration_scale")]; clear()
 sh(f"am start -W -n {PKG}/com.monirul.smartalarm.MainActivity"); time.sleep(4); shot("welcome")
 tap("Set my first alarm"); shot("time"); tap("Next", True); shot("sound"); tap("Next", True); shot("mission"); tap("Next", True); shot("permissions-before")
 for c in (f"pm grant {PKG} android.permission.POST_NOTIFICATIONS", f"dumpsys deviceidle whitelist +{PKG}"): sh(c)

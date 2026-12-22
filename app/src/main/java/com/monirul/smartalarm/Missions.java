@@ -135,7 +135,7 @@ final class Missions {
             @Override public void beforeTextChanged(CharSequence s, int i, int n, int m) { }
             @Override public void onTextChanged(CharSequence s, int i, int n, int m) { }
             @Override public void afterTextChanged(Editable s) {
-                host.active(); String now = s.toString().trim(); e.setTextColor(want.toLowerCase().startsWith(now.toLowerCase()) ? 0xFFFFFFFF : 0xFFFF9C86);
+                host.active(); String now = s.toString().trim(); e.setTextColor(want.toLowerCase(java.util.Locale.ROOT).startsWith(now.toLowerCase(java.util.Locale.ROOT)) ? 0xFFFFFFFF : 0xFFFF9C86);
                 if (now.equalsIgnoreCase(want)) { e.removeTextChangedListener(this); e.post(Missions.this::won); }
             }
         });
