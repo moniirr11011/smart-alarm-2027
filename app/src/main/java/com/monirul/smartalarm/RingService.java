@@ -47,7 +47,7 @@ public final class RingService extends Service {
     private AudioFocusRequest focus;
     private PowerManager.WakeLock lock;
     private int oldVolume = -1;
-    private long startedAt, quietUntil, lastGuard, lastFront, muteUntil, lastTalk;
+    private long startedAt, quietUntil, lastGuard, lastFront, muteUntil, lastTalk, lastWake;
     private android.speech.tts.TextToSpeech tts;
 
     static void ring(Context c, Alarm a, int snoozes, long since) {
@@ -145,6 +145,7 @@ public final class RingService extends Service {
                 if (am.getStreamVolume(AudioManager.STREAM_ALARM) != want)
                     try { am.setStreamVolume(AudioManager.STREAM_ALARM, want, 0); } catch (SecurityException ignored) { }
             }
+            if (!call && ran > 3000 && now - lastWake > 4000 && !getSystemService(PowerManager.class).isInteractive()) { lastWake = now; wake(); }
             if (now - lastGuard > 25_000) { lastGuard = now; Scheduler.guard(RingService.this); }
             if (!call && !RingActivity.visible && now - lastFront > 1500 && ran > 2500 && Settings.canDrawOverlays(RingService.this)
                     && new Store(RingService.this).flag("stay", true)) { lastFront = now; show(); }
@@ -155,6 +156,11 @@ public final class RingService extends Service {
 
     /** Lowers the sound for a few seconds while the person works on the mission. */
     void hush() { quietUntil = SystemClock.elapsedRealtime() + 12_000; }
+
+    /** Switching the screen off doesn't hide a ringing alarm. */
+    @SuppressWarnings("deprecation") private void wake() {
+        try { getSystemService(PowerManager.class).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE, "smartalarm:screen").acquire(3000); Log.i(TAG, "SCREEN on again"); } catch (RuntimeException e) { Log.w(TAG, "screen", e); }
+    }
 
     /** Silent while the microphone is listening for the Speak up mission. */
     void mute() { muteUntil = SystemClock.elapsedRealtime() + 1500; }

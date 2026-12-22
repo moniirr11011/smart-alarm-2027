@@ -24,6 +24,7 @@ v = lambda: re.findall(r"STREAM_ALARM.*?streamVolume:(\d+)", sh("dumpsys audio")
 for _ in range(6): sh("input keyevent VOLUME_DOWN")
 time.sleep(2); a = v(); check("volume buttons do not quieten it", not a or int(a[0]) >= 4, str(a[:1]))
 sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow"); sh("input keyevent HOME"); time.sleep(1); sh("wm dismiss-keyguard"); sh("input keyevent HOME"); check("comes back after pressing Home", on_ring(12))
+clear(); sh("input keyevent POWER"); check("power button does not hide the alarm", wait_log("SCREEN on again", 12) or "Awake" in sh("dumpsys power | grep mWakefulness=")); time.sleep(3); check("screen is on again", "Awake" in sh("dumpsys power | grep mWakefulness="))
 clear(); pid = sh(f"pidof {PKG}").strip(); sh(f"kill -9 {pid}"); check("rings again after the app is killed", wait_log("RINGING", 100))
 
 # 3. solve the mission for real
@@ -61,7 +62,7 @@ sh("input keyevent SLEEP"); time.sleep(3); sh("input keyevent WAKEUP"); time.sle
 # 8. touch works before the first unlock (the screen reader tool does not, so tap by position), then unlock and solve for real
 W, H = map(int, re.findall(r"(\d+)x(\d+)", sh("wm size"))[-1]); nav = 0.055 if api < 34 else 0.035
 sh(f"input tap {W//2} {int(H*(0.945-nav))}"); time.sleep(2); shot("mission-before-unlock")
-sh("input keyevent HOME"); sh("wm dismiss-keyguard"); time.sleep(2); sh("input text 1234"); sh("input keyevent ENTER"); time.sleep(8); shot("unlocked"); sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow"); check("alarm is on screen again after unlocking", on_ring(15))
+sh("input keyevent HOME"); sh("wm dismiss-keyguard"); time.sleep(2); sh("input text 1234"); sh("input keyevent ENTER"); time.sleep(8); print(sh("dumpsys power | grep mWakefulness=")); shot("unlocked"); sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow"); check("alarm is on screen again after unlocking", on_ring(15))
 if not find("Start mission"): tap("Back to alarm", True, 2)
 on_ring(); check("mission opens after restart", tap("Start mission")); shot("math-2"); solve(); check("solving the mission after restart stops the alarm", wait_log("DISMISSED", 10)); time.sleep(1); shot("good-morning-2"); check("sound stopped again", not playing())
 
