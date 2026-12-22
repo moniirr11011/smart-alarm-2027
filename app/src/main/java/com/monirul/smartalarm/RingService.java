@@ -149,7 +149,7 @@ public final class RingService extends Service {
 
     /** With "Display over other apps" Android lets us open the screen directly; otherwise the notification opens it. */
     private void show() {
-        if (Settings.canDrawOverlays(this) || RingActivity.visible)
+        if (Settings.canDrawOverlays(this) || RingActivity.visible || MainActivity.visible)
             try { startActivity(RingActivity.intent(this)); } catch (RuntimeException e) { Log.w(TAG, "screen", e); }
     }
 

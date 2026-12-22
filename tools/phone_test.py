@@ -11,7 +11,12 @@ def shot(name):
 def check(name, ok, info=""):
     res.append((bool(ok), name, info)); print("PASS" if ok else "FAIL", name, info, flush=True)
     open(f"{OUT}/progress.txt", "a").write(f"{time.time()-T0:5.0f}s {'PASS' if ok else 'FAIL'} {name} {info}\n")
+    if not ok and sum(not r[0] for r in res) > 9: finish()
     if not ok: shot("FAIL-" + re.sub(r"\W+", "-", name)[:40])
+def finish():
+    crash = [l for l in adb("logcat", "-d", "-b", "crash").splitlines() if PKG in l or "smartalarm" in l]; res.append((not crash, "no crashes", "\n".join(crash[:8])))
+    open(f"{OUT}/results.txt", "w").write(f"API {globals().get('api')}\nfull-screen granted at install: {globals().get('full')}\n" + "\n".join(("PASS " if a else "FAIL ") + b + ("  " + c if c else "") for a, b, c in res) + "\n\n" + log()[-6000:])
+    sys.exit(0 if all(r[0] for r in res) else 1)
 def nodes():
     for _ in range(4):
         sh("rm -f /sdcard/u.xml; uiautomator dump --compressed /sdcard/u.xml", 30); x = sh("cat /sdcard/u.xml")
@@ -88,7 +93,7 @@ ok = wait_log("RINGING", 120); check("rings again after power-off, before the ph
 
 # 4. solve the mission for real
 check("mission opens", tap("Start mission")); shot("math"); solve(); time.sleep(2); check("solving the mission stops the alarm", wait_log("DISMISSED", 10)); shot("good-morning"); check("sound stopped", not playing())
-adb("root"); time.sleep(3); sh("locksettings clear --old 1234"); sh("input keyevent WAKEUP; wm dismiss-keyguard"); tap("Close", True, 2)
+adb("root"); time.sleep(3); sh("locksettings clear --old 1234"); sh(f"appops set {PKG} SYSTEM_ALERT_WINDOW allow"); sh("input keyevent WAKEUP; wm dismiss-keyguard"); tap("Close", True, 2)
 
 # 5. snooze, test button, report, settings, every other screen
 sh(f"am start -W -n {PKG}/com.monirul.smartalarm.MainActivity"); time.sleep(3); shot("home-after"); tap("Report", True); shot("report"); check("report lists the alarm", find("Up in"))
@@ -129,6 +134,4 @@ if not find("Go Pro") and find("Settings", True):
         for _ in range(5): sh(f"input tap {q[2][0]} {q[2][1]}")
     time.sleep(4); tap("Alarms", True)
 tap("Go Pro"); shot("pro"); sh("input keyevent BACK"); time.sleep(1); tap("Settings", True); tap("Light", True, scroll=True); time.sleep(1); shot("light-settings"); tap("Alarms", True); shot("light-home")
-crash = [l for l in adb("logcat", "-d", "-b", "crash").splitlines() if PKG in l or "smartalarm" in l]; check("no crashes", not crash, "\n".join(crash[:8]))
-open(f"{OUT}/results.txt", "w").write(f"API {api}\nfull-screen granted at install: {full}\n" + "\n".join(("PASS " if a else "FAIL ") + b + ("  " + c if c else "") for a, b, c in res) + "\n\n" + log()[-6000:])
-sys.exit(0 if all(r[0] for r in res) else 1)
+finish()

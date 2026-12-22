@@ -36,6 +36,7 @@ import java.util.List;
 
 public final class MainActivity extends Activity {
     private static final String PRIVACY = "https://moniirr11011.github.io/smart-alarm-2027/privacy.html", MAIL = "monir.islam.monirul@gmail.com";
+    static boolean visible;
     private interface Screen { View make(); }
 
     private final ArrayDeque<Screen> stack = new ArrayDeque<>();
@@ -67,6 +68,8 @@ public final class MainActivity extends Activity {
         if (pro != null) pro.refresh();
         if (!stack.isEmpty()) redraw(); // permissions may have changed while we were away
     }
+    @Override protected void onStart() { super.onStart(); visible = true; }
+    @Override protected void onStop() { super.onStop(); visible = false; }
     @Override protected void onPause() { super.onPause(); hush(); }
     @Override protected void onDestroy() { h.removeCallbacksAndMessages(null); pro.close(); super.onDestroy(); }
     @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) { redraw(); }
@@ -153,7 +156,7 @@ public final class MainActivity extends Activity {
         b.addView(Ui.body(this, soon == Long.MAX_VALUE ? "Tap + to add one." : DateFormat.format(h24() ? "EEEE, HH:mm" : "EEEE, h:mm a", new Date(soon))), Ui.fill(this, 6));
         JSONObject z = store.pending(Scheduler.SNOOZE); if (z != null && z.optLong("at") > System.currentTimeMillis()) { LinearLayout c = Ui.card(this); c.addView(Ui.item(this, R.drawable.ic_moon, Ui.accent, "Snoozing", "Rings again at " + DateFormat.format(h24() ? "HH:mm" : "h:mm a", new Date(z.optLong("at"))), null, null)); b.addView(c, Ui.fill(this, 16)); }
         int miss = Perms.missing(this);
-        if (miss > 0) { LinearLayout c = Ui.card(this); c.setBackground(Ui.round(this, Ui.dark() ? 0xFF4A1F35 : 0xFFFFE3DB, 20)); c.addView(Ui.item(this, R.drawable.ic_warn, Ui.CORAL, miss == 1 ? "1 permission is missing" : miss + " permissions are missing", "Your alarm may not ring. Tap to fix.", Ui.icon(this, R.drawable.ic_next, Ui.text, 24), () -> push(this::health))); b.addView(c, Ui.fill(this, 18)); }
+        if (miss > 0) { LinearLayout c = Ui.card(this); c.setBackground(Ui.round(this, Ui.dark() ? 0xFF4A1F35 : 0xFFFFE3DB, 20)); c.addView(Ui.item(this, R.drawable.ic_warn, Ui.CORAL, miss == 1 ? "1 permission is missing" : miss + " permissions are missing", "Allow it so your alarm works properly. Tap to fix.", Ui.icon(this, R.drawable.ic_next, Ui.text, 24), () -> push(this::health))); b.addView(c, Ui.fill(this, 18)); }
 
         for (Alarm a : as) {
             LinearLayout c = Ui.card(this); c.setBackground(Ui.press(this, Ui.card, 20)); LinearLayout r = Ui.row(this), t = Ui.col(this); int ink = a.on ? Ui.text : Ui.dim;
@@ -186,7 +189,7 @@ public final class MainActivity extends Activity {
     private void settingsTab(LinearLayout b) {
         b.addView(Ui.title(this, "Settings"), Ui.fill(this, 6)); View n = Ui.icon(this, R.drawable.ic_next, Ui.dim, 24); int miss = Perms.missing(this); LinearLayout c = Ui.card(this);
         c.addView(Ui.item(this, R.drawable.ic_star, Ui.dark() ? Ui.AMBER : Ui.CORAL, "Smart Alarm Pro", store.pro() ? "Active" : "All missions, sounds and wallpapers", n, () -> push(this::paywall))); c.addView(Ui.divider(this));
-        c.addView(Ui.item(this, R.drawable.ic_bell, miss == 0 ? Ui.GREEN : Ui.CORAL, "Alarm health", miss == 0 ? "Everything your alarm needs is allowed" : miss + " missing. Your alarm may not ring", Ui.icon(this, R.drawable.ic_next, Ui.dim, 24), () -> push(this::health))); b.addView(c, Ui.fill(this, 20));
+        c.addView(Ui.item(this, R.drawable.ic_bell, miss == 0 ? Ui.GREEN : Ui.CORAL, "Alarm health", miss == 0 ? "Everything your alarm needs is allowed" : miss + " still to allow", Ui.icon(this, R.drawable.ic_next, Ui.dim, 24), () -> push(this::health))); b.addView(c, Ui.fill(this, 20));
 
         LinearLayout g = Ui.card(this); g.addView(Ui.text(this, "No cheating", 16, Ui.text, Ui.SEMI));
         g.addView(Ui.item(this, R.drawable.ic_layers, Ui.accent, "Stay on the alarm screen", Perms.ok(this, Perms.OVERLAY) ? "If you leave the alarm, it opens again" : "Needs Display over other apps", new Ui.Toggle(this, store.flag("stay", true) && Perms.ok(this, Perms.OVERLAY), "Stay on the alarm screen", on -> { if (on && !Perms.ok(this, Perms.OVERLAY)) { store.set("stay", true); Perms.ask(this, Perms.OVERLAY); return false; } store.set("stay", on); return true; }), null));
@@ -290,7 +293,7 @@ public final class MainActivity extends Activity {
             if (draft.scene == j) { android.graphics.drawable.GradientDrawable g = Ui.round(this, 0, 18); g.setStroke(Ui.dp(this, 4), Ui.accent); f.setForeground(g); } c.addView(f, new LinearLayout.LayoutParams(-1, Ui.dp(this, 210))); c.addView(Ui.text(this, Scenes.NAME[j], 13.5f, Ui.text, Ui.SEMI), Ui.fill(this, 9)); Ui.asButton(c); c.setContentDescription(Scenes.NAME[j]); c.setSelected(draft.scene == j); c.setOnClickListener(v -> push(() -> scene(k))); LinearLayout.LayoutParams w = Ui.weight(); w.leftMargin = j > i ? Ui.dp(this, 14) : 0; r.addView(c, w); } b.addView(r, Ui.fill(this, i == 0 ? 0 : 18)); } return page("Wallpaper", b);
     }
     private View scene(int k) {
-        FrameLayout f = new FrameLayout(this); f.addView(new Scenes(this, k, true), new FrameLayout.LayoutParams(-1, -1)); boolean lock = Scenes.PRO[k] && !store.pro(); LinearLayout l = Ui.col(this); l.addView(Ui.iconButton(this, R.drawable.ic_back, 0xFFFFFFFF, "Back", this::pop), Ui.lp(this, 48, 48, 4)); TextView t = Ui.text(this, clock(draft.hour * 60 + draft.minute), 50, 0xFFFFFFFF, Ui.BOLD); t.setShadowLayer(14, 0, 2, 0x80000000); t.setGravity(Gravity.CENTER); l.addView(t, Ui.fill(this, 16)); l.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1)); l.addView(Ui.button(this, lock ? "Unlock with Pro" : "Use " + Scenes.NAME[k], Ui.AMBER, Ui.INDIGO, () -> { if (lock) push(this::paywall); else { draft.scene = k; pop(); } }), sided(0)); l.addView(Ui.gap(this, 24)); f.addView(l, new FrameLayout.LayoutParams(-1, -1)); return f;
+        FrameLayout f = new FrameLayout(this); f.addView(new Scenes(this, k, true), new FrameLayout.LayoutParams(-1, -1)); boolean lock = Scenes.PRO[k] && !store.pro(); LinearLayout l = Ui.col(this); l.addView(Ui.iconButton(this, R.drawable.ic_back, 0xFFFFFFFF, "Back", this::pop), Ui.lp(this, 48, 48, 4)); TextView t = Ui.text(this, clock(draft.hour * 60 + draft.minute), 50, 0xFFFFFFFF, Ui.BOLD); t.setShadowLayer(14, 0, 2, 0x80000000); t.setGravity(Gravity.CENTER); l.addView(t, Ui.fill(this, 16)); l.addView(new View(this), new LinearLayout.LayoutParams(-1, 0, 1)); l.addView(Ui.button(this, lock ? "Unlock with Pro" : "Use " + Scenes.NAME[k], Ui.AMBER, Ui.INDIGO, () -> { if (lock) push(this::paywall); else { draft.scene = k; stack.pop(); pop(); } }), sided(0)); l.addView(Ui.gap(this, 24)); f.addView(l, new FrameLayout.LayoutParams(-1, -1)); return f;
     }
 
     // ------------------------------------------------------------------ Pro
