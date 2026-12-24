@@ -56,7 +56,15 @@ public final class MainActivity extends Activity {
         pro = new Pro(this, () -> { if (!isFinishing() && !stack.isEmpty() && !trying) redraw(); });
         if (getIntent().hasExtra("tab")) tab = getIntent().getIntExtra("tab", 0);
         Scheduler.all(this); Own.tidy(this);
-        if (!store.flag("welcomed", false)) { draft = new Alarm(); draft.label = "Wake up"; step = 0; push(this::welcome); } else push(this::home);
+        if (!store.flag("welcomed", false)) { draft = new Alarm(); draft.label = "Wake up"; step = 0; keepSetup(b); push(this::welcome); } else push(this::home);
+    }
+    /** Android rebuilds this screen when the language, SIM or dark mode changes; carry on from the same setup step. */
+    private void keepSetup(Bundle b) {
+        String j = b == null ? null : b.getString("draft"); if (j == null) return;
+        try { draft = Alarm.from(new org.json.JSONObject(j)); step = Math.max(0, Math.min(4, b.getInt("step"))); } catch (org.json.JSONException e) { step = 0; }
+    }
+    @Override protected void onSaveInstanceState(Bundle b) {
+        super.onSaveInstanceState(b); if (!store.flag("welcomed", false) && draft != null) { b.putInt("step", step); b.putString("draft", draft.json().toString()); }
     }
     private void bars() {
         getWindow().getDecorView().setBackgroundColor(Ui.bg); root.setBackgroundColor(Ui.bg); boolean light = !Ui.dark();

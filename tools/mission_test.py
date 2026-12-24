@@ -11,7 +11,7 @@ def rest(): sens("acceleration", 0, 9.6, 1.6); sens("gyroscope", 0, 0, 0)
 def pat(x, y): sh(f"input tap {x} {y}")
 rest(); sh(START); time.sleep(4); tap("Set my first alarm")
 for _ in range(2): tap("Next", True)
-shot("onboarding-missions"); tap("Next", True); tap("Finish"); time.sleep(3); tap("Settings", True)
+shot("onboarding-missions"); sh("cmd uimode night yes"); time.sleep(3); check("setup keeps its step when dark mode turns on", find("Pick your wake-up mission")); sh("cmd uimode night no"); time.sleep(3); tap("Next", True); tap("Finish"); time.sleep(3); tap("Settings", True)
 for _ in range(6):
     q = find("Version", True)
     if q: break
