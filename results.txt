@@ -1,0 +1,10 @@
+API None
+full-screen granted at install: None
+PASS tracking screen
+PASS notification shows
+PASS microphone service
+PASS report
+PASS no crashes
+
+--------- beginning of main
+12-24 16:40:33.303  4474  6080 I SmartAlarm: SLEEP saved 1
