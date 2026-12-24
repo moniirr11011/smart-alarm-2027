@@ -1,0 +1,27 @@
+name: Demo video
+on:
+  push: { branches: [demo] }
+permissions: { contents: write }
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir out && curl -sfL -o out/app.apk "https://raw.githubusercontent.com/${{ github.repository }}/ci-results/build/smart-alarm-2027-test.apk"
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -no-boot-anim
+          script: timeout 900 python3 tools/sleep_demo.py out/app.apk shots
+      - if: always()
+        run: |
+          cd shots && git init -q -b demo-results && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "Demo for ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" demo-results
