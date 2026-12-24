@@ -93,5 +93,10 @@ final class Store {
     void set(String k, boolean v) { p.edit().putBoolean(k, v).commit(); }
     int num(String k, int def) { return p.getInt(k, def); }
     void set(String k, int v) { p.edit().putInt(k, v).commit(); }
-    boolean pro() { return p.getBoolean("pro", false) || p.getBoolean("preview", false); }
+    boolean pro() { return p.getBoolean("pro", false) || (BuildConfig.DEBUG && p.getBoolean("preview", false)) || demoOn(); }
+    static final long DEMO = 24L * 60 * 60 * 1000;
+    static boolean demoLive(long start, long now) { return start > 0 && now >= start && now < start + DEMO; }
+    boolean demoOn() { return demoLive(p.getLong("demo_start", 0), System.currentTimeMillis()); }
+    /** False if this install has already had its demo. */
+    boolean startDemo() { if (p.getLong("demo_start", 0) != 0) return false; return p.edit().putLong("demo_start", System.currentTimeMillis()).commit(); }
 }
