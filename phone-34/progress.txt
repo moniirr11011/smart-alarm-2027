@@ -1,0 +1,27 @@
+   71s PASS first alarm handed to Android as an alarm clock 
+   90s PASS choosing a wallpaper returns to the editor 
+  135s PASS rings by itself while locked and in deep sleep 
+  135s PASS alarm screen opens over the lock screen 
+  138s PASS sound is playing as an alarm 
+  142s PASS volume buttons do not quieten it ['6']
+  145s PASS comes back after pressing Home 
+  145s PASS power button does not hide the alarm 
+  149s PASS screen is on again 
+  151s PASS rings again after the app is killed 
+  154s PASS mission opens 
+  165s PASS solving the mission stops the alarm 
+  166s PASS sound stopped 
+  180s PASS report lists the alarm 
+  245s PASS test alarm rings in 10 seconds 
+  249s PASS snooze stops it for now 
+  296s PASS missions are shown with previews 
+  317s PASS sound preview plays 
+  318s PASS preview stops on leaving 
+  336s PASS faces are shown in groups 
+  549s PASS snoozed alarm rings again 
+  581s PASS rings again after power-off, before the phone is unlocked 1s after start
+  583s PASS alarm screen is back after the restart 
+  619s PASS alarm is on screen again after unlocking 
+  630s PASS mission opens after restart 
+  637s PASS solving the mission after restart stops the alarm 
+  639s PASS sound stopped again 

@@ -1,0 +1,37 @@
+API 30
+full-screen granted at install: True
+PASS first alarm handed to Android as an alarm clock
+PASS choosing a wallpaper returns to the editor
+PASS rings by itself while locked and in deep sleep
+PASS alarm screen opens over the lock screen
+PASS sound is playing as an alarm
+PASS volume buttons do not quieten it  ['6']
+PASS comes back after pressing Home
+PASS power button does not hide the alarm
+PASS screen is on again
+PASS rings again after the app is killed
+PASS mission opens
+PASS solving the mission stops the alarm
+PASS sound stopped
+PASS report lists the alarm
+PASS test alarm rings in 10 seconds
+PASS snooze stops it for now
+PASS missions are shown with previews
+PASS sound preview plays
+PASS preview stops on leaving
+PASS faces are shown in groups
+PASS snoozed alarm rings again
+PASS rings again after power-off, before the phone is unlocked  1s after start
+PASS alarm screen is back after the restart
+PASS alarm is on screen again after unlocking
+PASS mission opens after restart
+PASS solving the mission after restart stops the alarm
+PASS sound stopped again
+PASS no crashes
+
+--------- beginning of kernel
+--------- beginning of main
+--------- beginning of system
+12-24 16:20:30.102  1400  1400 I SmartAlarm: RINGING id=-1 snoozes=1
+12-24 16:20:43.220  1400  1400 I SmartAlarm: SCREEN on again
+12-24 16:21:16.750  1400  1400 I SmartAlarm: DISMISSED

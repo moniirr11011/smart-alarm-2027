@@ -1,0 +1,32 @@
+   60s PASS setup keeps its step when dark mode turns on 
+  121s PASS Math: can be finished 
+  143s PASS Colour tiles: can be finished 
+  165s PASS Typing: can be finished 
+  186s PASS Number order: can be finished 
+  207s PASS Odd one out: can be finished 
+  233s PASS True or false: can be finished 
+  254s PASS Word scramble: can be finished 
+  286s PASS Colour trick: can be finished 
+  350s PASS Card pairs: can be finished 
+  401s PASS Catch the dot: can be finished 
+  433s PASS Read the clock: can be finished 
+  472s PASS Shake: can be finished 
+  510s PASS Steps: can be finished 
+  548s PASS Squats: can be finished 
+  586s PASS Jumps: can be finished 
+  673s PASS Spin around: can be finished 
+  761s PASS Balance: can be finished 
+  848s PASS Turn on the light: can be finished 
+  869s PASS Light sequence: opens 
+  892s PASS Memory tiles: opens 
+  931s PASS Colour hunt: opens 
+  973s PASS Speak up: opens 
+ 1007s PASS Photo match: camera opens 
+ 1026s PASS Photo match: finds the same place 
+ 1060s PASS Barcode: camera opens 
+ 1117s PASS two missions on one alarm 
+ 1131s PASS preview rings 
+ 1145s PASS both missions stop the alarm 
+ 1169s PASS sleep tracking runs 
+ 1178s PASS sleep report appears 
+ 1184s PASS morning tab 

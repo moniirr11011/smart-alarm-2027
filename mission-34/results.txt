@@ -1,0 +1,40 @@
+API 34
+full-screen granted at install: None
+PASS setup keeps its step when dark mode turns on
+PASS Math: can be finished
+PASS Colour tiles: can be finished
+PASS Typing: can be finished
+PASS Number order: can be finished
+PASS Odd one out: can be finished
+PASS True or false: can be finished
+PASS Word scramble: can be finished
+PASS Colour trick: can be finished
+PASS Card pairs: can be finished
+PASS Catch the dot: can be finished
+PASS Read the clock: can be finished
+PASS Shake: can be finished
+PASS Steps: can be finished
+PASS Squats: can be finished
+PASS Jumps: can be finished
+PASS Spin around: can be finished
+PASS Balance: can be finished
+PASS Turn on the light: can be finished
+PASS Light sequence: opens
+PASS Memory tiles: opens
+PASS Colour hunt: opens
+PASS Speak up: opens
+PASS Photo match: camera opens
+PASS Photo match: finds the same place
+PASS Barcode: camera opens
+PASS two missions on one alarm
+PASS preview rings
+PASS both missions stop the alarm
+PASS sleep tracking runs
+PASS sleep report appears
+PASS morning tab
+PASS no crashes
+
+--------- beginning of main
+12-24 16:29:30.874  4804  4804 I SmartAlarm: RINGING id=-1 snoozes=0
+12-24 16:29:45.106  4804  4804 I SmartAlarm: DISMISSED
+12-24 16:30:12.592  4804 14508 I SmartAlarm: SLEEP saved 1
